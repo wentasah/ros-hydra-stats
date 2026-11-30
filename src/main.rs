@@ -534,7 +534,9 @@ impl<'a> HydraEvalSummary<'a> {
                                 let eval_err_desc = EVAL_ERROR_ANALYZER
                                     .analyze(err)
                                     .map(|reason| format!("```{}```", reason))
-                                    .unwrap_or("Unrecognized eval error".into());
+                                    .unwrap_or_else(|| {
+                                        format!("Unrecognized eval error: ```{err}```")
+                                    });
                                 if !print_summary {
                                     header.get_or_init(|| {
                                         println!("| Attribute | Reason |");

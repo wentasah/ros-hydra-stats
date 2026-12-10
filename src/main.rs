@@ -110,9 +110,11 @@ async fn nix_eval_jobs(
             .collect::<Result<Vec<_>, _>>()?
     } else {
         pb.set_message("Starting...");
-        let mut nix_eval_jobs = Command::new("nix-eval-jobs");
+        let mut nix_eval_jobs = Command::new("iets");
         nix_eval_jobs
             .args([
+                "eval-jobs",
+                "--impure",
                 "--force-recurse",
                 "--show-input-drvs",
                 "--expr",

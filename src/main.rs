@@ -444,18 +444,22 @@ struct HydraEvalSummary<'a> {
     attrs: HashMap<&'a str, HydraAttrStatus<'a>>,
 }
 
-fn _escape_markdown(input: &str) -> String {
-    let special_chars = r"\`*_{}[]()#+-.!";
-    input
-        .chars()
-        .map(|c| {
+/// Escape Markdown markup so that `input` is rendered verbatim, also inside
+/// a table cell (newlines are converted to `<br>`).
+fn escape_markdown(input: &str) -> String {
+    let special_chars = r"\`*_{}[]()#+-.!|<>~";
+    let mut out = String::with_capacity(input.len());
+    for c in input.trim_end().chars() {
+        if c == '\n' {
+            out.push_str("<br>");
+        } else {
             if special_chars.contains(c) {
-                format!(r"\{}", c)
-            } else {
-                c.to_string()
+                out.push('\\');
             }
-        })
-        .collect()
+            out.push(c);
+        }
+    }
+    out
 }
 
 impl<'a> HydraEvalSummary<'a> {
@@ -535,9 +539,9 @@ impl<'a> HydraEvalSummary<'a> {
                             Some(HydraAttrStatus::EvalError(err)) => {
                                 let eval_err_desc = EVAL_ERROR_ANALYZER
                                     .analyze(err)
-                                    .map(|reason| format!("```{}```", reason))
+                                    .map(|reason| escape_markdown(&reason))
                                     .unwrap_or_else(|| {
-                                        format!("Unrecognized eval error: ```{err}```")
+                                        format!("Unrecognized eval error: {}", escape_markdown(err))
                                     });
                                 if !print_summary {
                                     header.get_or_init(|| {

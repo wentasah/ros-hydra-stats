@@ -200,10 +200,10 @@ impl EvalErrorAnalyzer {
     pub fn new() -> Self {
         Self {
             missing: Regex::new(r"error: attribute '[^']*' missing").unwrap(),
-            broken : Regex::new(r"error: Package ‘[^’]*’( in /nix/store[^ ]*) is marked as (broken|insecure), refusing to evaluate").unwrap(),
-            unfree : Regex::new(r"error: Package ‘[^’]*’( in /nix/store[^ ]*) has an unfree license \(‘[^’]*’\), refusing to evaluate").unwrap(),
+            broken : Regex::new(r"error: Refusing to evaluate package '[^']*'( in /nix/store[^ ]*) because it has problems:(?:[^\n]|\n[^\n])*").unwrap(),
+            unfree : Regex::new(r"error: Refusing to evaluate package '[^']*'( in /nix/store[^ ]*) because it has an unfree license \(‘[^’]*’\)").unwrap(),
             missing_arg: Regex::new(r#"callPackageWith: Function called without required argument "[^"]*""#).unwrap(),
-            other: Regex::new(r"    (error: .*)").unwrap(),
+            other: Regex::new(r"(error: .*)").unwrap(),
         }
     }
     pub fn analyze(&self, error: &str) -> Option<String> {

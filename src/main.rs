@@ -80,7 +80,8 @@ impl Hydra {
             let json: JsonValue = serde_json::from_str(&json_str)?;
             let finished = json["finished"].as_i64().unwrap_or(0) == 1;
             let aborted = json["buildstatus"].as_i64().unwrap_or(3) == 3;
-            if path.starts_with("build/") && was_cached && (!finished || aborted) {
+            let timedout = json["buildstatus"].as_i64().unwrap_or(7) == 7;
+            if path.starts_with("build/") && was_cached && (!finished || aborted || timedout) {
                 // Retry cached unfinished builds once
                 fs::remove_file(&cache_path).await?;
                 continue;
@@ -286,6 +287,9 @@ impl HydraBuild {
     fn aborted(&self) -> bool {
         self.finished == 1 && self.buildstatus.is_some_and(|bs| bs == 3)
     }
+    fn timedout(&self) -> bool {
+        self.finished == 1 && self.buildstatus.is_some_and(|bs| bs == 7)
+    }
     fn url(&self) -> String {
         format!("https://hydra.iid.ciirc.cvut.cz/build/{}", self.id)
     }
@@ -430,10 +434,13 @@ impl<'a> HydraAttrStatus<'a> {
         }
     }
     fn panic_if_aborted(&self, attr: &str) {
-        if let HydraAttrStatus::Built(b) = self
-            && b.hydra.aborted()
-        {
-            panic!("attribute {attr} aborted in, see {}", b.hydra.url());
+        if let HydraAttrStatus::Built(b) = self {
+            if b.hydra.aborted() {
+                panic!("attribute {attr} aborted in, see {}", b.hydra.url());
+            }
+            if b.hydra.timedout() {
+                panic!("attribute {attr} timed out in, see {}", b.hydra.url());
+            }
         }
     }
 }
